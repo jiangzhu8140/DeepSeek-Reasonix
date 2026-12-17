@@ -55,7 +55,10 @@ Details, what the parent receives, and limits: [Using Reasonix from DeepSeek Har
 
 ## Versions
 
-This release (`0.2.0`) declares `engines.dsh: ">=0.3.0-rc.2"` and depends on `@deepseek-ai/dsh-subagent-acp: ">=0.3.0-rc.2"`. Verified to install and compose on `dsh` 0.3.0-rc.2, where it resolves the provider at `0.3.0-rc.2`; older `0.2.x` dsh releases are refused as incompatible. If you install the provider manually, its version must match your `dsh` version (`dsh --version`).
+This release (`0.2.0`) declares `engines.dsh: ">=0.3.0-rc.2"` and depends on `@deepseek-ai/dsh-subagent-acp: ">=0.3.0-rc.2"`.
+
+- Verified to install and compose on `dsh` 0.3.0-rc.2, where it resolves the provider at `0.3.0-rc.2`; older `0.2.x` dsh releases are refused as incompatible.
+- If you install the provider manually, its version must match your `dsh` version (`dsh --version`).
 
 ---
 

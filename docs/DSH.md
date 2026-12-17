@@ -17,14 +17,23 @@ reviewed: 2026-12-17
 
 DeepSeek Harness (`dsh`) can delegate a task to any Agent Client Protocol agent through its `subagent-acp` provider. Reasonix speaks ACP with `reasonix acp`, so a Harness agent can hand work to Reasonix as a subagent with no code on either side, only configuration.
 
-Verified against `dsh` 0.3.0-rc.2 and `@deepseek-ai/dsh-subagent-acp` 0.3.0-rc.2 (provider SDK `@agentclientprotocol/sdk` 1.4.0): the bundle installs into a `0.3.0-rc.2` profile and composes both rows, and `reasonix acp` completes the ACP v1 `initialize` (protocol version 1, empty `clientCapabilities`), `session/new` (`{ cwd, mcpServers: [] }`), `session/prompt`, streamed `session/update` notifications (`agent_message_chunk`, tool calls, usage) and `session/request_permission` flows under both `reject` and `allow`. The ready-made bundle declares `engines.dsh: ">=0.3.0-rc.2"`; older `0.2.x` dsh releases do not satisfy that range and are refused as incompatible.
+Verified against `dsh` 0.3.0-rc.2 and `@deepseek-ai/dsh-subagent-acp` 0.3.0-rc.2 (provider SDK `@agentclientprotocol/sdk` 1.4.0):
+
+- The bundle installs into a `0.3.0-rc.2` profile and composes both rows.
+- `reasonix acp` completes the ACP v1 `initialize` (protocol version 1, empty `clientCapabilities`), `session/new` (`{ cwd, mcpServers: [] }`) and `session/prompt`.
+- It streams `session/update` notifications (`agent_message_chunk`, tool calls, usage) and answers `session/request_permission` under both `reject` and `allow`.
+- The ready-made bundle declares `engines.dsh: ">=0.3.0-rc.2"`; older `0.2.x` dsh releases do not satisfy that range and are refused as incompatible.
 
 ## Preconditions
 
 1. Reasonix MUST be installed on the machine that runs `dsh`, and its model provider MUST be set up there: run `reasonix setup` once.
 2. `reasonix` MUST be reachable by the command you configure (an absolute path is the safest).
 3. The provider key MUST live in Reasonix's own home (`<Reasonix home>/.env`, see [CONFIG_PATHS](./CONFIG_PATHS.md)). Reasonix does not read provider keys from environment variables, so the `env` block of the Harness row cannot supply one.
-4. The provider package version MUST match the installed `dsh` version (`dsh --version`) when you install it yourself: use `@deepseek-ai/dsh-subagent-acp@<dsh version>`. The `latest` tag points at an old `0.0.1-rc.1` and `next` follows the prerelease line, so a bare package name or a mismatched version is refused as incompatible. For `dsh` 0.3.0-rc.2 that version is `0.3.0-rc.2`. The ready-made bundle below declares `@deepseek-ai/dsh-subagent-acp` as `>=0.3.0-rc.2` and resolves the matching provider for the `0.3.0-rc.2` runtime.
+4. The provider package version MUST match the installed `dsh` version (`dsh --version`) when you install it yourself: use `@deepseek-ai/dsh-subagent-acp@<dsh version>`.
+
+   - The `latest` tag points at an old `0.0.1-rc.1` and `next` follows the prerelease line, so a bare package name or a mismatched version is refused as incompatible.
+   - For `dsh` 0.3.0-rc.2 that version is `0.3.0-rc.2`.
+   - The ready-made bundle below declares `@deepseek-ai/dsh-subagent-acp` as `>=0.3.0-rc.2` and resolves the matching provider for the `0.3.0-rc.2` runtime.
 
 ## Steps
 
