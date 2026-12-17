@@ -280,10 +280,7 @@ func (p *HostKeyPolicy) loadCallback() (ssh.HostKeyCallback, string, error) {
 	var base ssh.HostKeyCallback
 	if len(files) > 0 {
 		var err error
-		base, err = knownhosts.New(files...)
-		if err != nil {
-			base, err = tolerantCallback(files, managed, err)
-		}
+		base, err = loadKnownHosts(files, managed)
 		if err != nil {
 			return nil, "", fmt.Errorf("load known_hosts: %w", err)
 		}
@@ -291,29 +288,47 @@ func (p *HostKeyPolicy) loadCallback() (ssh.HostKeyCallback, string, error) {
 	return base, managed, nil
 }
 
-// tolerantCallback retries a failed load with the managed file's unreadable
-// lines left out, because that file is the one Reasonix writes: a line in it that
-// no parser reads names no host and trusts nothing, so it costs a repeated question,
-// where failing here would refuse every connection. Any other cause, and any
-// failure that remains with those lines gone, is the original error.
-func tolerantCallback(files []string, managed string, loadErr error) (ssh.HostKeyCallback, error) {
-	if managed == "" {
-		return nil, loadErr
+// loadKnownHosts loads files with the managed-file tolerance: an unreadable
+// ordinary line of the managed file is left out of a repaired copy and warned
+// about, while an unreadable line in a system file, or a marker line of the
+// managed file, keeps the load failed. knownhosts.New skips unreadable lines
+// silently, so the files are checked before it reads them.
+func loadKnownHosts(files []string, managed string) (ssh.HostKeyCallback, error) {
+	for _, file := range files {
+		if file == managed {
+			continue
+		}
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		unreadable, err := unreadableKnownHostsLines(data)
+		if err != nil {
+			return nil, err
+		}
+		if len(unreadable) > 0 {
+			return nil, fmt.Errorf("knownhosts: %s:%d: unreadable line", file, unreadable[0])
+		}
 	}
-	repaired, skipped, cleanup, ok := tolerantManagedFiles(files, managed)
-	if !ok {
-		return nil, loadErr
+	if managed != "" {
+		repaired, skipped, cleanup, changed, err := tolerantManagedFiles(files, managed)
+		if err != nil {
+			return nil, err
+		}
+		if changed {
+			defer cleanup()
+			base, err := knownhosts.New(repaired...)
+			if err != nil {
+				return nil, err
+			}
+			warnSkippedKnownHostsLines(managed, skipped)
+			copyPath := repaired[len(repaired)-1]
+			return func(hostname string, remote net.Addr, key ssh.PublicKey) error {
+				return remapKnownHostsFile(base(hostname, remote, key), copyPath, managed)
+			}, nil
+		}
 	}
-	defer cleanup()
-	base, err := knownhosts.New(repaired...)
-	if err != nil {
-		return nil, loadErr
-	}
-	warnSkippedKnownHostsLines(managed, skipped)
-	copyPath := repaired[len(repaired)-1]
-	return func(hostname string, remote net.Addr, key ssh.PublicKey) error {
-		return remapKnownHostsFile(base(hostname, remote, key), copyPath, managed)
-	}, nil
+	return knownhosts.New(files...)
 }
 
 func (p *HostKeyPolicy) tofu(ctx context.Context, host, hostname string, remote net.Addr, key ssh.PublicKey, managed string) error {

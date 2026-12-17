@@ -59,45 +59,74 @@ func recordableHosts(addresses ...string) []string {
 	return out
 }
 
-// tolerantManagedFiles answers a failed load of the managed file with the
-// unreadable lines blanked out in place, so every line keeps its number, and the
-// numbers it skipped. A skipped line trusts nothing; its host is asked about again.
-// A marker line (@revoked, @cert-authority) is never skipped: losing one could turn
-// a refusal into an acceptance, so an unreadable one keeps the load failed.
-func tolerantManagedFiles(files []string, managed string) (repaired []string, skipped []int, cleanup func(), ok bool) {
-	data, err := os.ReadFile(managed)
+// unreadableKnownHostsLines reports the 1-based numbers of the lines in data
+// that known_hosts' parser refuses, blank lines and comments aside. Each line
+// is checked with the parser knownhosts.New uses rather than a second
+// parser's idea of a valid line.
+func unreadableKnownHostsLines(data []byte) ([]int, error) {
+	f, err := os.CreateTemp("", "known_hosts.line-*")
 	if err != nil {
-		return nil, nil, nil, false
+		return nil, err
 	}
-	dir := filepath.Dir(managed)
-	lines := bytes.Split(data, []byte("\n"))
-	for i, line := range lines {
-		text := bytes.TrimSpace(line)
-		if len(text) == 0 || text[0] == '#' || readsAsKnownHosts(dir, text) {
+	name := f.Name()
+	defer os.Remove(name)
+	if err := f.Close(); err != nil {
+		return nil, err
+	}
+	var out []int
+	for i, raw := range bytes.Split(data, []byte("\n")) {
+		text := bytes.TrimSpace(raw)
+		if len(text) == 0 || text[0] == '#' {
 			continue
 		}
-		if text[0] == '@' {
-			return nil, nil, nil, false
+		if err := os.WriteFile(name, append(append([]byte(nil), text...), '\n'), 0o600); err != nil {
+			return nil, err
 		}
-		skipped = append(skipped, i+1)
-		lines[i] = nil
+		if _, err := knownhosts.New(name); err != nil {
+			out = append(out, i+1)
+		}
 	}
-	if len(skipped) == 0 {
-		return nil, nil, nil, false
+	return out, nil
+}
+
+// tolerantManagedFiles answers the managed file's unreadable lines with a
+// repaired copy, blanking them in place so every line keeps its number, and
+// returns the numbers it skipped. An unreadable marker line (@revoked,
+// @cert-authority) fails the load, as losing it could turn a refusal into trust.
+func tolerantManagedFiles(files []string, managed string) (repaired []string, skipped []int, cleanup func(), changed bool, err error) {
+	data, err := os.ReadFile(managed)
+	if err != nil {
+		return nil, nil, nil, false, err
 	}
+	unreadable, err := unreadableKnownHostsLines(data)
+	if err != nil {
+		return nil, nil, nil, false, err
+	}
+	if len(unreadable) == 0 {
+		return nil, nil, nil, false, nil
+	}
+	lines := bytes.Split(data, []byte("\n"))
+	for _, line := range unreadable {
+		if text := bytes.TrimSpace(lines[line-1]); text[0] == '@' {
+			return nil, nil, nil, false, fmt.Errorf("knownhosts: %s:%d: unreadable marker line", managed, line)
+		}
+		lines[line-1] = nil
+		skipped = append(skipped, line)
+	}
+	dir := filepath.Dir(managed)
 	f, err := os.CreateTemp(dir, filepath.Base(managed)+".repaired-*")
 	if err != nil {
-		return nil, nil, nil, false
+		return nil, nil, nil, false, err
 	}
 	cleanup = func() { _ = os.Remove(f.Name()) }
 	if _, err := f.Write(bytes.Join(lines, []byte("\n"))); err != nil {
 		_ = f.Close()
 		cleanup()
-		return nil, nil, nil, false
+		return nil, nil, nil, false, err
 	}
 	if err := f.Close(); err != nil {
 		cleanup()
-		return nil, nil, nil, false
+		return nil, nil, nil, false, err
 	}
 	for _, file := range files {
 		if file == managed {
@@ -105,23 +134,7 @@ func tolerantManagedFiles(files []string, managed string) (repaired []string, sk
 		}
 		repaired = append(repaired, file)
 	}
-	return repaired, skipped, cleanup, true
-}
-
-// readsAsKnownHosts asks the parser that will read the file whether it accepts
-// one line, rather than a second parser's idea of a valid one.
-func readsAsKnownHosts(dir string, line []byte) bool {
-	f, err := os.CreateTemp(dir, "known_hosts.line-*")
-	if err != nil {
-		return false
-	}
-	defer os.Remove(f.Name())
-	_, werr := f.Write(append(append([]byte(nil), line...), '\n'))
-	if cerr := f.Close(); werr != nil || cerr != nil {
-		return false
-	}
-	_, err = knownhosts.New(f.Name())
-	return err == nil
+	return repaired, skipped, cleanup, true, nil
 }
 
 // remapKnownHostsFile points a lookup answer at the file the user has rather than

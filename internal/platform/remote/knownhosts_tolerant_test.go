@@ -196,10 +196,17 @@ func TestAMismatchAfterSkippedLinesNamesTheUsersFileAndLine(t *testing.T) {
 
 func TestUnreadableLinesStillFailClosedWhereSkippingCouldWidenTrust(t *testing.T) {
 	key := generateECDSASigner(t).PublicKey()
+	good := knownhosts.Line([]string{knownhosts.Normalize("good.example:22")}, key) + "\n"
 	missing := filepath.Join(testenv.TempDir(t), "missing")
 	for name, tc := range map[string]struct{ system, managed string }{
 		"a corrupt marker line in the managed file": {managed: "@revoked pjc-wsl.local " + "ecdsa-sha2-nistp256 !!!\n"},
-		"a corrupt line in a system file":           {system: brokenWSLLine(key) + "\n"},
+		"a corrupt marker line beside a readable record in the managed file": {
+			managed: "@revoked pjc-wsl.local " + "ecdsa-sha2-nistp256 !!!\n" + good,
+		},
+		"a corrupt line in a system file": {system: brokenWSLLine(key) + "\n"},
+		"a corrupt line beside a readable record in a system file": {
+			system: brokenWSLLine(key) + "\n" + good,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := testenv.TempDir(t)
