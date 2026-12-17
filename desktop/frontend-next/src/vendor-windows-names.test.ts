@@ -35,8 +35,8 @@ describe("a package vendored for installs on Windows", () => {
     expect(names).toContain("package/dist/redos-detector.js");
   });
 
-  it("is the one package.json points the override at", () => {
-    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-    expect(pkg.pnpm.overrides["redos-detector"]).toBe("file:./vendor/redos-detector-6.1.4.tgz");
+  it("is the one pnpm-workspace.yaml points the override at", () => {
+    const workspace = readFileSync(new URL("../pnpm-workspace.yaml", import.meta.url), "utf8");
+    expect(workspace).toMatch(/overrides:\s*\n\s+redos-detector:\s+file:\.\/vendor\/redos-detector-6\.1\.4\.tgz/);
   });
 });

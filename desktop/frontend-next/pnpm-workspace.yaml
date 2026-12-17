@@ -1,0 +1,4 @@
+overrides:
+  redos-detector: file:./vendor/redos-detector-6.1.4.tgz
+allowBuilds:
+  esbuild: true

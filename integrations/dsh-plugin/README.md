@@ -2,7 +2,7 @@
 owner: @esengine
 backup: @SivanCola
 status: active
-reviewed: 2026-10-17
+reviewed: 2026-12-17
 ---
 
 # dsh-plugin-reasonix
@@ -24,13 +24,17 @@ Use [Reasonix](../../README.md) as a subagent in [DeepSeek Harness](https://gith
 dsh plugin --profile <profile> add github:esengine/DeepSeek-Reasonix#path:/integrations/dsh-plugin
 ```
 
-The package is not on npm; `pnpm` installs the `integrations/dsh-plugin` subdirectory of this repository (the `path:` selector, see [pnpm package sources](https://pnpm.io/package-sources)).
+The package is not on npm; `pnpm` installs the `integrations/dsh-plugin` subdirectory of this repository (the `path:` selector, see [pnpm package sources](https://pnpm.io/package-sources)). From a local checkout, pass the directory directly:
+
+```sh
+dsh plugin --profile <profile> add file:<absolute path to the repository>/integrations/dsh-plugin
+```
 
 ## After installing: switch it on
 
 An installed plugin starts **off**. Open its page in the DSH Web UI and turn the switch on.
 
-- The switch and both components must read Running. Turning it on in a running `dsh web` is enough: the next new session has the `reasonix` tool (observed on `dsh` 0.2.1-rc.2). Restart `dsh` only if it is still missing.
+- The switch and both components must read Running. Turning it on in a running `dsh web` is enough: the next new session has the `reasonix` tool. Restart `dsh` only if it is still missing.
 - While it is off the model may run `reasonix -p` in its own shell.
 - That looks like a delegation and is not one: there is no subagent, and the permission policy below does not apply.
 
@@ -51,7 +55,7 @@ Details, what the parent receives, and limits: [Using Reasonix from DeepSeek Har
 
 ## Versions
 
-The provider version must equal your `dsh` version. This release pins `dsh` 0.2.1-rc.2.
+This release (`0.2.0`) declares `engines.dsh: ">=0.3.0-rc.2"` and depends on `@deepseek-ai/dsh-subagent-acp: ">=0.3.0-rc.2"`. Verified to install and compose on `dsh` 0.3.0-rc.2, where it resolves the provider at `0.3.0-rc.2`; older `0.2.x` dsh releases are refused as incompatible. If you install the provider manually, its version must match your `dsh` version (`dsh --version`).
 
 ---
 
@@ -72,13 +76,17 @@ The provider version must equal your `dsh` version. This release pins `dsh` 0.2.
 dsh plugin --profile <profile> add github:esengine/DeepSeek-Reasonix#path:/integrations/dsh-plugin
 ```
 
-包不在 npm 上：`pnpm` 通过 `path:` 选择器安装本仓库的 `integrations/dsh-plugin` 子目录（见 [pnpm package sources](https://pnpm.io/package-sources)）。
+包不在 npm 上：`pnpm` 通过 `path:` 选择器安装本仓库的 `integrations/dsh-plugin` 子目录（见 [pnpm package sources](https://pnpm.io/package-sources)）。从本地检出安装时也可以直接传目录：
+
+```sh
+dsh plugin --profile <profile> add file:<仓库绝对路径>/integrations/dsh-plugin
+```
 
 **安装后：打开开关**
 
 插件装好后默认是“关闭”的。到 DSH Web 界面的插件页打开它的开关。
 
-- 开关和两个组件都显示 Running 才算生效。在运行中的 `dsh web` 里直接打开就够了，下一个新会话里就有 `reasonix` 工具（在 `dsh` 0.2.1-rc.2 上实测）；仍然没有再重启 `dsh`。
+- 开关和两个组件都显示 Running 才算生效。在运行中的 `dsh web` 里直接打开就够了，下一个新会话里就有 `reasonix` 工具；仍然没有再重启 `dsh`。
 - 没打开时，模型可能改在自己的 shell 里直接运行 `reasonix -p`。
 - 这看起来像委派，其实不是：没有子智能体，下面的权限策略也不起作用。
 
@@ -90,4 +98,4 @@ dsh plugin --profile <profile> add github:esengine/DeepSeek-Reasonix#path:/integ
 
 详细说明见 [Using Reasonix from DeepSeek Harness](../../docs/DSH.md)。
 
-**版本**：提供方版本必须与你的 `dsh` 版本一致，本版本固定为 `dsh` 0.2.1-rc.2。
+**版本**：本版本（`0.2.0`）声明 `engines.dsh: ">=0.3.0-rc.2"`，依赖 `@deepseek-ai/dsh-subagent-acp: ">=0.3.0-rc.2"`。已验证可在 `dsh` 0.3.0-rc.2 上安装并合成配置，会解析到 `0.3.0-rc.2` 的提供方；更旧的 `0.2.x` dsh 会被判定为不兼容而拒绝。如果手动安装提供方，其版本必须与你的 `dsh` 版本（`dsh --version`）一致。

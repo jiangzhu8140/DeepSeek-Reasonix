@@ -202,7 +202,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10
+          version: 12
           run_install: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -610,7 +610,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10
+          version: 12
           run_install: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -913,7 +913,7 @@ jobs:
       # frontend-next/dist next to the binary.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10
+          version: 12
           run_install: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -1122,8 +1122,10 @@ jobs:
           bash scripts/verify-studio-artifacts.sh dist
 
       # The same minisign key the desktop line uses, because the public key that
-      # verifies it is compiled into the client (update.PublicKey).
+      # verifies it is compiled into the client (update.PublicKey). A fork cannot
+      # sign with that key: its private half exists only in the upstream secrets.
       - name: Sign
+        if: github.repository == 'esengine/DeepSeek-Reasonix'
         working-directory: desktop
         env:
           MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
@@ -1139,6 +1141,7 @@ jobs:
       # tree and the chunks it is made of. It stays out of dist, which is what
       # is counted and published as the release's artifacts.
       - name: Build the Windows delta
+        if: github.repository == 'esengine/DeepSeek-Reasonix'
         env:
           VERSION: ${{ needs.resolve.outputs.version }}
           MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
@@ -1153,6 +1156,7 @@ jobs:
       # it does not offer one: a client would fetch an index nobody uploaded.
       # The same gate puts the mirror ahead of GitHub for every full artifact.
       - name: Generate manifest
+        if: github.repository == 'esengine/DeepSeek-Reasonix'
         working-directory: desktop
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -1172,6 +1176,7 @@ jobs:
           CANDIDATE: ${{ needs.resolve.outputs.candidate }}
           VERSION: ${{ needs.resolve.outputs.version }}
           SIGNED_WINDOWS: ${{ needs.windows-sign-installer.result == 'success' }}
+          SIGNED_MACOS: ${{ github.repository == 'esengine/DeepSeek-Reasonix' }}
         run: |
           # A version's own notes live in release-notes/studio/<semver>.md, named
           # without the v the tag carries, and were rendered with their authors
@@ -1199,17 +1204,26 @@ jobs:
           printf '\n\n' >> "$notes"
           # The Windows sentence follows the job that signed, not the switch
           # that asked for it: a constant here tells users to click through
-          # SmartScreen for a signed package, or the reverse.
+          # SmartScreen for a signed package, or the reverse. A fork has no
+          # Apple credentials or update service, so its release says so.
           if [ "$SIGNED_WINDOWS" = "true" ]; then
             windows='**Windows** 的窗口、内核与安装器都经 Certum 代码签名证书做了 Authenticode 签名。'
           else
             windows='**Windows 包未签名**，SmartScreen 会告警：选「更多信息」，再选「仍要运行」。'
           fi
-          {
-            printf '%s\n\n' '---'
-            printf "**macOS** 已用 Developer ID 签名并公证，打开时不需要清除隔离属性。%s**Linux** Debian 系从 \`.deb\` 安装，Fedora、RHEL、openSUSE 等从 \`.rpm\` 安装（\`sudo dnf install ./ReasonixStudio-linux-amd64.rpm\`）。x86_64 用文件名带 amd64 的包，aarch64（统信 UOS、麒麟等）用带 arm64 的包。也提供 \`.AppImage\`（只提供下载，不会自更新；需要 FUSE 2，或用 \`--appimage-extract-and-run\` 启动）。\n\n" "$windows"
-            printf "%s\n" "三个平台都能自更新：Linux 的 \`.deb\` 走自己的包（\`.rpm\` 的自更新尚未提供，请手动下载新包），Windows 运行下一个安装器，macOS 替换自身 bundle。"
-          } >> "$notes"
+          if [ "$SIGNED_MACOS" = "true" ]; then
+            {
+              printf '%s\n\n' '---'
+              printf "**macOS** 已用 Developer ID 签名并公证，打开时不需要清除隔离属性。%s**Linux** Debian 系从 \`.deb\` 安装，Fedora、RHEL、openSUSE 等从 \`.rpm\` 安装（\`sudo dnf install ./ReasonixStudio-linux-amd64.rpm\`）。x86_64 用文件名带 amd64 的包，aarch64（统信 UOS、麒麟等）用带 arm64 的包。也提供 \`.AppImage\`（只提供下载，不会自更新；需要 FUSE 2，或用 \`--appimage-extract-and-run\` 启动）。\n\n" "$windows"
+              printf "%s\n" "三个平台都能自更新：Linux 的 \`.deb\` 走自己的包（\`.rpm\` 的自更新尚未提供，请手动下载新包），Windows 运行下一个安装器，macOS 替换自身 bundle。"
+            } >> "$notes"
+          else
+            {
+              printf '%s\n\n' '---'
+              printf "**macOS 包未签名、未公证**（本仓库未配置 Apple Developer ID）：首次打开需右键选择「打开」，或在「系统设置 → 隐私与安全性」中放行。%s**Linux** Debian 系从 \`.deb\` 安装，Fedora、RHEL、openSUSE 等从 \`.rpm\` 安装（\`sudo dnf install ./ReasonixStudio-linux-amd64.rpm\`）。x86_64 用文件名带 amd64 的包，aarch64（统信 UOS、麒麟等）用带 arm64 的包。也提供 \`.AppImage\`（只提供下载；需要 FUSE 2，或用 \`--appimage-extract-and-run\` 启动）。\n\n" "$windows"
+              printf "%s\n" "本仓库发布包未接入官方签名与自更新服务，请从 Release 页面手动下载并安装更新。"
+            } >> "$notes"
+          fi
           assets=()
           for f in dist/*; do
             [ "$(basename "$f")" = latest.json ] || assets+=("$f")

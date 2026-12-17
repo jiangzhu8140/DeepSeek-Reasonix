@@ -47,7 +47,9 @@ func (s *Session) observe(ctx context.Context, bundle string, ids []int, capture
 		return Snapshot{}, "", err
 	}
 	var data driverSnapshot
-	result, err := s.read(ctx, "get_window_state", map[string]any{"pid": app.PID, "window_id": window.ID, "max_elements": 500, "max_depth": 25, "max_image_dimension": 0, "include_screenshot": capture, "include_accessibility_tree": !capture}, &data)
+	// full_output keeps the structured elements array and all metadata in the
+	// 0.76 driver, whose default tree_format="markdown" omits them.
+	result, err := s.read(ctx, "get_window_state", map[string]any{"pid": app.PID, "window_id": window.ID, "max_elements": 500, "max_depth": 25, "max_image_dimension": 0, "include_screenshot": capture, "include_accessibility_tree": !capture, "full_output": true}, &data)
 	if err != nil {
 		return Snapshot{}, "", err
 	}

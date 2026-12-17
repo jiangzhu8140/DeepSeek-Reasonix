@@ -2,7 +2,7 @@
 owner: @SivanCola
 backup: @esengine
 status: active
-reviewed: 2026-10-17
+reviewed: 2026-12-17
 ---
 
 # Using Reasonix from DeepSeek Harness
@@ -17,14 +17,14 @@ reviewed: 2026-10-17
 
 DeepSeek Harness (`dsh`) can delegate a task to any Agent Client Protocol agent through its `subagent-acp` provider. Reasonix speaks ACP with `reasonix acp`, so a Harness agent can hand work to Reasonix as a subagent with no code on either side, only configuration.
 
-Verified against `dsh` 0.2.1-rc.2 and `@deepseek-ai/dsh-subagent-acp` 0.2.1-rc.2, with a real DeepSeek model in the Reasonix child.
+Verified against `dsh` 0.3.0-rc.2 and `@deepseek-ai/dsh-subagent-acp` 0.3.0-rc.2 (provider SDK `@agentclientprotocol/sdk` 1.4.0): the bundle installs into a `0.3.0-rc.2` profile and composes both rows, and `reasonix acp` completes the ACP v1 `initialize` (protocol version 1, empty `clientCapabilities`), `session/new` (`{ cwd, mcpServers: [] }`), `session/prompt`, streamed `session/update` notifications (`agent_message_chunk`, tool calls, usage) and `session/request_permission` flows under both `reject` and `allow`. The ready-made bundle declares `engines.dsh: ">=0.3.0-rc.2"`; older `0.2.x` dsh releases do not satisfy that range and are refused as incompatible.
 
 ## Preconditions
 
 1. Reasonix MUST be installed on the machine that runs `dsh`, and its model provider MUST be set up there: run `reasonix setup` once.
 2. `reasonix` MUST be reachable by the command you configure (an absolute path is the safest).
 3. The provider key MUST live in Reasonix's own home (`<Reasonix home>/.env`, see [CONFIG_PATHS](./CONFIG_PATHS.md)). Reasonix does not read provider keys from environment variables, so the `env` block of the Harness row cannot supply one.
-4. The provider package version MUST equal the `dsh` version (`dsh --version`). Name it exactly: the `latest` tag points at an old `0.0.1-rc.1` and `next` may resolve to an older pre-release, and `dsh` refuses both as incompatible.
+4. The provider package version MUST match the installed `dsh` version (`dsh --version`) when you install it yourself: use `@deepseek-ai/dsh-subagent-acp@<dsh version>`. The `latest` tag points at an old `0.0.1-rc.1` and `next` follows the prerelease line, so a bare package name or a mismatched version is refused as incompatible. For `dsh` 0.3.0-rc.2 that version is `0.3.0-rc.2`. The ready-made bundle below declares `@deepseek-ai/dsh-subagent-acp` as `>=0.3.0-rc.2` and resolves the matching provider for the `0.3.0-rc.2` runtime.
 
 ## Steps
 
@@ -65,14 +65,20 @@ The same two rows ship as a Harness bundle in this repository, `integrations/dsh
 dsh plugin --profile <profile> add github:esengine/DeepSeek-Reasonix#path:/integrations/dsh-plugin
 ```
 
-The bundle pins `@deepseek-ai/dsh-subagent-acp` and `dsh` to the same version (`0.2.1-rc.2` today) and uses `permission: reject`. Change the policy in your own `cordis.patch.yml`, never in the package.
+The bundle declares `engines.dsh: ">=0.3.0-rc.2"` and depends on `@deepseek-ai/dsh-subagent-acp: ">=0.3.0-rc.2"`; installing it on `dsh` 0.3.0-rc.2 resolves the provider at `0.3.0-rc.2`. It uses `permission: reject`. Change the policy in your own `cordis.patch.yml`, never in the package.
+
+From a local checkout of this repository, install the same directory directly instead of the GitHub path:
+
+```sh
+dsh plugin --profile <profile> add file:<absolute path to the repository>/integrations/dsh-plugin
+```
 
 ## After installing: switch it on
 
 An installed plugin starts **off**. Open its page in the DSH Web UI and turn its switch on.
 
 - The switch and both components (the provider and the `reasonix` tool) must read Running.
-- Turning the switch on in a running `dsh web` is enough: the next new session has the `reasonix` tool (observed on `dsh` 0.2.1-rc.2, 2026-10-18). Restart `dsh` only if it is still missing.
+- Turning the switch on in a running `dsh web` is enough: the next new session has the `reasonix` tool. Restart `dsh` only if it is still missing.
 - While it is off the model has no `reasonix` tool and may run `reasonix -p` in its own shell instead.
 - That looks like a delegation and is not one: there is no subagent, no `reasonix` tool call, and no permission policy applies.
 

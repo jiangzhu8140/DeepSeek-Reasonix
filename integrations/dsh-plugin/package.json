@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-reasonix",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Use Reasonix as a subagent in DeepSeek Harness (dsh) through its ACP provider. Configuration only, no code.",
   "homepage": "https://reasonix.io",
   "author": "Reasonix",
@@ -22,7 +22,7 @@
     "README.md"
   ],
   "engines": {
-    "dsh": "0.2.1-rc.2"
+    "dsh": ">=0.3.0-rc.2"
   },
   "dsh": {
     "bundle": {
@@ -30,7 +30,7 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-subagent-acp": "0.2.1-rc.2"
+    "@deepseek-ai/dsh-subagent-acp": ">=0.3.0-rc.2"
   },
   "private": true
 }

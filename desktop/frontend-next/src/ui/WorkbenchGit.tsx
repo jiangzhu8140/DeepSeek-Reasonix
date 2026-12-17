@@ -103,7 +103,7 @@ function RepoSection({ port, workspaceRoot, repo, changes, current, onOpen, onCh
         below={remote ? null : push.card}
         onOpenPage={onOpenPage}
       />
-      {!remote && <WorkbenchHistory port={port} repo={repo || undefined} branch={branch} stamp={`${wrote}:${changes.length}`} />}
+      {!remote && <WorkbenchHistory port={port} repo={repo || undefined} branch={branch} stamp={`${wrote}:${changes.length}`} onRefresh={refresh} />}
     </>
   );
 }

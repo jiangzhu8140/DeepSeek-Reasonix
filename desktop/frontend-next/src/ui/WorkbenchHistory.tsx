@@ -28,7 +28,10 @@ type Read = { k: "idle" } | { k: "loading" } | { k: "ready"; history: GitHistory
 // read from git and never changed from here. It reads when opened and again when
 // stamp moves (the agent wrote, the changes or the branch moved), so a closed
 // section costs nothing and an open one does not go on showing a past tip.
-export function WorkbenchHistory({ port, repo, branch, stamp = "" }: { port: AgentPort; repo?: string; branch?: string; stamp?: string }) {
+// Clicking the summary reads again whether the section opens or folds: a commit
+// made outside the agent moves neither stamp nor changes, so the click is the
+// only chance to see the new tip.
+export function WorkbenchHistory({ port, repo, branch, stamp = "", onRefresh }: { port: AgentPort; repo?: string; branch?: string; stamp?: string; onRefresh?: () => void }) {
   const [openId, setOpenId] = useState("");
   const [shown, setShown] = useState(true);
   const [read, setRead] = useState<Read>({ k: "idle" });
@@ -46,6 +49,10 @@ export function WorkbenchHistory({ port, repo, branch, stamp = "" }: { port: Age
   }, [port, repo]);
   const key = `${branch ?? ""}
 ${stamp}`;
+  const refresh = useCallback(() => {
+    void load(true);
+    onRefresh?.();
+  }, [load, onRefresh]);
   useEffect(() => {
     if (!shown) return;
     if (read.k === "idle") {
@@ -63,7 +70,7 @@ ${stamp}`;
   const now = Date.now();
   return (
     <details className="workbench-history" open={shown} onToggle={(e) => setShown(e.currentTarget.open)}>
-      <summary>
+      <summary data-action="workbench.section-fold" data-target="history" onClick={refresh}>
         <StudioIcon name="down" className="gh-fold" />
         <span>{t("workbench.commit_history")}</span>
         {branch && <small className="gh-branch">{branch}</small>}

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockPort } from "../port/mock";
 import { WorkbenchHistory } from "./WorkbenchHistory";
+import "./testkit";
 
 afterEach(cleanup);
 
@@ -48,5 +50,18 @@ describe("the commit history of an open section", () => {
     await act(async () => view.rerender(<WorkbenchHistory port={port} branch="main" stamp="1:0" />));
     expect(screen.queryByText("commit aaaaaaa1111")).not.toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("reads the log again when the summary is clicked, even if nothing else moved", async () => {
+    const port = new MockPort();
+    const log = vi.spyOn(port, "workspaceGitLog").mockResolvedValue(tip("aaaaaaa1111"));
+    const onRefresh = vi.fn();
+    render(<WorkbenchHistory port={port} branch="main" stamp="0:0" onRefresh={onRefresh} />);
+    await screen.findByText("commit aaaaaaa1111");
+    log.mockResolvedValue(tip("bbbbbbb2222"));
+    await userEvent.click(document.querySelector("summary")!);
+    await waitFor(() => expect(screen.queryByText("commit bbbbbbb2222")).not.toBeNull());
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 });
