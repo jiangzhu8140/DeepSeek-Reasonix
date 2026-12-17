@@ -165,11 +165,11 @@ jobs:
             unpacked: win-arm64-unpacked
             artifact: studio-build-windows-arm64
           - platform: darwin/amd64
-            runner: macos-latest
+            runner: macos-15-intel
             ebarch: x64
             artifact: studio-build-darwin-amd64
           - platform: darwin/arm64
-            runner: macos-latest
+            runner: macos-15-intel
             ebarch: arm64
             artifact: studio-build-darwin-arm64
           - platform: linux/amd64
