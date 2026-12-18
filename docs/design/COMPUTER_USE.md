@@ -61,7 +61,7 @@ A refresh, malformed observation, cancellation or reconnect invalidates old obse
 
 Text snapshots request only the accessibility tree; screenshots request only the captured image. Either refresh invalidates the previous refs and pixel frame. Image fitting and pixel binding still use the exact returned native capture dimensions.
 
-All ordinary actions request background delivery.
+Input actions (click, right_click, set_value, type/paste, key, scroll) request the driver's foreground delivery: the driver briefly swaps the window to the foreground, sends the input, then restores the prior foreground window.
 
 Each driver generation loads its native tools/list argument contract. A missing delivery_mode is compatible only with the pinned always-background set_value operation; other incompatible operations are refused before dispatch.
 

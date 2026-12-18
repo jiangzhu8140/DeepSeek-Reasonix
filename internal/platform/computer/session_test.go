@@ -279,7 +279,7 @@ func TestCUAClickUsesFittedCapturePixelsOnce(t *testing.T) {
 			click = req.Arguments
 		}
 	}
-	if click["x"] != float64(2000) || click["y"] != float64(1000) || click["delivery_mode"] != "background" || click["capture_id"] == "" {
+	if click["x"] != float64(2000) || click["y"] != float64(1000) || click["delivery_mode"] != "foreground" || click["capture_id"] == "" {
 		t.Fatalf("click: %v", click)
 	}
 	if _, err := s.Act(t.Context(), "com.example.Notes", []Step{{Action: "click", X: &x, Y: &y}}); CodeOf(err) != CodeNeedsScreenshot {
@@ -676,5 +676,57 @@ func TestCUANativeDeliveryContractDoesNotEscalate(t *testing.T) {
 				t.Fatal("schema-incompatible mode reached native tool")
 			}
 		})
+	}
+}
+
+// Every input step asks the driver for its foreground delivery: the driver
+// briefly swaps the window forward, sends the input, then restores the prior
+// foreground window.
+func TestCUAInputStepsDefaultToForegroundDelivery(t *testing.T) {
+	log := filepath.Join(testenv.TempDir(t), "requests.jsonl")
+	t.Setenv("REASONIX_CUA_REQUEST_LOG", log)
+	s := fakeSession(t)
+	ref := snapshotRef(t, s)
+	steps := []Step{
+		{Action: "click", Ref: ref},
+		{Action: "right_click", Ref: ref},
+		{Action: "set_value", Ref: ref, Text: "v"},
+		{Action: "type", Text: "x"},
+		{Action: "paste", Text: "y"},
+		{Action: "key", Key: "Enter"},
+		{Action: "key", Key: "ctrl+s"},
+		{Action: "scroll", Amount: 1},
+	}
+	if _, err := s.Act(t.Context(), "com.example.Notes", steps); err != nil {
+		t.Fatal(err)
+	}
+	body, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for line := range strings.SplitSeq(string(body), "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		var req struct {
+			Name      string
+			Arguments map[string]any
+		}
+		if err := json.Unmarshal([]byte(line), &req); err != nil {
+			t.Fatal(err)
+		}
+		switch req.Name {
+		case "click", "right_click", "set_value", "type_text", "press_key", "hotkey", "scroll":
+			if req.Arguments["delivery_mode"] != "foreground" {
+				t.Fatalf("%s delivery_mode = %v", req.Name, req.Arguments["delivery_mode"])
+			}
+			seen[req.Name] = true
+		}
+	}
+	for _, name := range []string{"click", "right_click", "set_value", "type_text", "press_key", "hotkey", "scroll"} {
+		if !seen[name] {
+			t.Fatalf("%s was not requested", name)
+		}
 	}
 }

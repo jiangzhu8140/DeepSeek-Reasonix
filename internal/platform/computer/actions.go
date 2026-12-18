@@ -22,7 +22,7 @@ func (s *Session) step(ctx context.Context, app App, window Window, step Step) (
 	if step.Action == "wait" {
 		return waitStep(ctx, step.Ms)
 	}
-	args := map[string]any{"pid": app.PID, "window_id": window.ID, "delivery_mode": "background"}
+	args := map[string]any{"pid": app.PID, "window_id": window.ID, "delivery_mode": "foreground"}
 	if step.Ref != "" {
 		if s.state.generation != s.driver.Generation() || s.state.app.PID != app.PID || s.state.window.ID != window.ID || s.state.refs[step.Ref] == "" {
 			return StepResult{}, fail(CodeStaleRef, "take a fresh snapshot; ref is not in this window")
