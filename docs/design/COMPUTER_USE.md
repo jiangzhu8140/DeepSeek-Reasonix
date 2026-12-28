@@ -63,7 +63,7 @@ Text snapshots request only the accessibility tree; screenshots request only the
 
 Input actions (click, right_click, set_value, type/paste, key, scroll) request the driver's foreground delivery: the driver briefly swaps the window to the foreground, sends the input, then restores the prior foreground window.
 
-Each driver generation loads its native tools/list argument contract. A missing delivery_mode is compatible only with the pinned always-background set_value operation; other incompatible operations are refused before dispatch.
+Each driver generation loads its native tools/list argument contract. A missing delivery_mode is compatible only with the pinned set_value operation: the field is dropped so the driver delivers it on its own terms, and other incompatible operations are refused before dispatch.
 
 A refusal never grants a foreground retry.
 

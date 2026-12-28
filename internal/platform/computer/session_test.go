@@ -645,7 +645,7 @@ func TestCUANativeDeliveryContractDoesNotEscalate(t *testing.T) {
 		want       Code
 	}{
 		{"set_value", "background", ""},
-		{"set_value", "foreground", CodeUnsupported},
+		{"set_value", "foreground", ""},
 		{"click", "background", CodeUnsupported},
 		{"click", "foreground", CodeUnsupported},
 	} {

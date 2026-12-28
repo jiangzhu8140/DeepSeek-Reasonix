@@ -46,10 +46,11 @@ func (p *driverProcess) arguments(name string, args map[string]any) (map[string]
 	if !ok {
 		return nil, fail(CodeUnsupported, "CUA does not advertise native tool %s", name)
 	}
-	if mode, present := args["delivery_mode"]; present {
+	if _, present := args["delivery_mode"]; present {
 		if _, supported := schema.Properties["delivery_mode"]; !supported {
-			// Without delivery_mode, the pinned set_value contract is background-only.
-			if name != "set_value" || mode != "background" {
+			// Without delivery_mode the pinned set_value operation decides delivery
+			// itself, so the field is dropped for it and refused for every other tool.
+			if name != "set_value" {
 				return nil, fail(CodeUnsupported, "CUA %s has no compatible delivery-mode contract", name)
 			}
 			args = maps.Clone(args)
