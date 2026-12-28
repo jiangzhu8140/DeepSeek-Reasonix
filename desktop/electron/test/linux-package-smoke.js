@@ -75,7 +75,7 @@ async function run() {
     throw error;
   } finally {
     if (application) await application.close();
-    fs.rmSync(home, { recursive: true, force: true });
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 
