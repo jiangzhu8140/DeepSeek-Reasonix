@@ -51,7 +51,7 @@ type DriverResult struct {
 }
 
 func NewDriver(path string, environment []string) *Driver {
-	args := []string{"mcp"}
+	args := []string{"mcp", "--legacy-mcp"}
 	if runtime.GOOS == "darwin" {
 		args = append(args, "--direct")
 	}
@@ -59,7 +59,7 @@ func NewDriver(path string, environment []string) *Driver {
 }
 
 func NewEmbeddedDriver(path, socket, abortSocket string, environment []string) *Driver {
-	h := &Driver{path: path, env: append([]string(nil), environment...), abortSocket: abortSocket, args: []string{"mcp", "--embedded", "--socket", socket, "--host-bundle-id", pinnedContract.Bundle}}
+	h := &Driver{path: path, env: append([]string(nil), environment...), abortSocket: abortSocket, args: []string{"mcp", "--legacy-mcp", "--embedded", "--socket", socket, "--host-bundle-id", pinnedContract.Bundle}}
 	if !filepath.IsAbs(socket) || !filepath.IsAbs(abortSocket) || filepath.Dir(socket) != filepath.Dir(abortSocket) {
 		h.unavailable = fail(CodeUnavailable, "embedded CUA requires its private interruption endpoint")
 	}
@@ -192,8 +192,7 @@ func (h *Driver) rpc(ctx context.Context, method string, params, out any) error 
 
 var driverTools = map[string]bool{
 	"list_apps": true, "list_windows": true, "get_window_state": true, "launch_app": true,
-	"click": true, "right_click": true, "set_value": true, "type_text": true, "press_key": true, "hotkey": true, "scroll": true, "drag": true, "move_cursor": true,
-	"get_cursor_position": true, "end_session": true,
+	"click": true, "set_value": true, "type_text": true, "press_key": true, "scroll": true, "drag": true, "end_session": true,
 }
 
 func (h *Driver) Call(ctx context.Context, name string, params map[string]any, out *DriverResult) error {

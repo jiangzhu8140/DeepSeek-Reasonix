@@ -59,6 +59,8 @@ func (s *Session) step(ctx context.Context, app App, window Window, step Step) (
 		if step.Ref == "" {
 			return StepResult{}, fail(CodeBadStep, "right_click requires a ref")
 		}
+		name = "click"
+		args["button"] = "right"
 	case "set_value":
 		if step.Ref == "" {
 			return StepResult{}, fail(CodeBadStep, "set_value requires a ref")
@@ -69,11 +71,21 @@ func (s *Session) step(ctx context.Context, app App, window Window, step Step) (
 		args["text"] = step.Text
 	case "key":
 		name = "press_key"
-		args["key"] = step.Key
-		if strings.Contains(step.Key, "+") {
-			name = "hotkey"
-			delete(args, "key")
-			args["keys"] = strings.Split(step.Key, "+")
+		if parts := strings.Split(step.Key, "+"); len(parts) > 1 {
+			key := strings.TrimSpace(parts[len(parts)-1])
+			modifiers := make([]string, 0, len(parts)-1)
+			for _, modifier := range parts[:len(parts)-1] {
+				if modifier = strings.ToLower(strings.TrimSpace(modifier)); modifier != "" {
+					modifiers = append(modifiers, modifier)
+				}
+			}
+			if key == "" || len(modifiers) == 0 {
+				return StepResult{}, fail(CodeBadStep, "invalid key combination %q", step.Key)
+			}
+			args["key"] = key
+			args["modifiers"] = modifiers
+		} else {
+			args["key"] = step.Key
 		}
 		if step.Times > 1 {
 			return StepResult{}, fail(CodeUnsupported, "repeat key as separate steps")

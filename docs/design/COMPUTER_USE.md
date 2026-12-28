@@ -15,7 +15,9 @@ Model changes, reloads and workspace switches retain the host driver; closing a 
 
 The canonical embedded manifest is internal/platform/computer/cua-driver.lock.json. Go, Electron readiness and artifact installation read that contract; the packaged shell receives the same file as a resource.
 
-Reasonix Studio packages the maintained Rust CUA Driver 0.76.3 on macOS, Windows and Linux.
+Reasonix Studio packages the maintained Rust CUA Driver 0.87.0 on macOS, Windows and Linux.
+
+The adapter starts the driver with `mcp --legacy-mcp` so the full individual-tool registry remains available.
 
 The release is marked prerelease upstream; its exact artifact names and SHA-256 digests are fixed in the Electron packaging lock.
 
@@ -62,6 +64,8 @@ A refresh, malformed observation, cancellation or reconnect invalidates old obse
 Text snapshots request only the accessibility tree; screenshots request only the captured image. Either refresh invalidates the previous refs and pixel frame. Image fitting and pixel binding still use the exact returned native capture dimensions.
 
 Input actions (click, right_click, set_value, type/paste, key, scroll) request the driver's foreground delivery: the driver briefly swaps the window to the foreground, sends the input, then restores the prior foreground window.
+
+On the 0.87 driver, right_click is delivered as click with button=right, and a key chord such as ctrl+s as press_key with its key and modifiers fields.
 
 Each driver generation loads its native tools/list argument contract. A missing delivery_mode is compatible only with the pinned set_value operation: the field is dropped so the driver delivers it on its own terms, and other incompatible operations are refused before dispatch.
 

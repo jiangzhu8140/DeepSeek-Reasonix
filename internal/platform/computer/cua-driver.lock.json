@@ -1,33 +1,33 @@
 {
-  "version": "0.76.3",
-  "tag": "cua-driver-rs-v0.76.3",
+  "version": "0.87.0",
+  "tag": "cua-driver-rs-v0.87.0",
   "prerelease": true,
   "repository": "trycua/cua",
   "artifacts": {
     "darwin-universal": {
-      "name": "cua-driver-rs-0.76.3-darwin-universal-binary.tar.gz",
-      "sha256": "8539eea9a9986ae76a897b0ce0c274a922398c9eb0c49039c5c1fdd11b5860ab"
+      "name": "cua-driver-rs-0.87.0-darwin-universal-binary.tar.gz",
+      "sha256": "e76bb4bda0a75246a23b89bf8145975d622545f9a0c79b6e00ef2eba7d34a24d"
     },
     "win32-x64": {
-      "name": "cua-driver-rs-0.76.3-windows-x86_64-binary.zip",
-      "sha256": "be2aee04a0cb2b9167910f1a34e5a42c7d01d6493dd3123de315cd63ad0899a4"
+      "name": "cua-driver-rs-0.87.0-windows-x86_64-binary.zip",
+      "sha256": "5a0ceb799f8d7660f9479e47ade86c0c8b255886147d075bcec2581b87d63f78"
     },
     "win32-arm64": {
-      "name": "cua-driver-rs-0.76.3-windows-arm64-binary.zip",
-      "sha256": "7c56a0191809dc0ad43db84d7d2d4c77151236d3025cbcd9d549cd47d91e2b44"
+      "name": "cua-driver-rs-0.87.0-windows-arm64-binary.zip",
+      "sha256": "eb7b1fbc833bce6b3f945f1b87991db46761fc86867047ee725ef019e38ffcad"
     },
     "linux-x64": {
-      "name": "cua-driver-rs-0.76.3-linux-x86_64-binary.tar.gz",
-      "sha256": "51961012e8789e25049085e0c2190c6d2ebda5eef2b8215e4260cb7a99c020fc"
+      "name": "cua-driver-rs-0.87.0-linux-x86_64-binary.tar.gz",
+      "sha256": "80206d5a4573f9f8ed033dcadb5b2ceb35fc0b74bfd3074756f609b5c8bed131"
     },
     "linux-arm64": {
-      "name": "cua-driver-rs-0.76.3-linux-arm64-binary.tar.gz",
-      "sha256": "643bdd302a45a47abc7f9d92376060f39f977ecb6d10c05c50cd0547eb263f18"
+      "name": "cua-driver-rs-0.87.0-linux-arm64-binary.tar.gz",
+      "sha256": "3891e5b76ecb86f8247401942aecf3a82b31945206a0191abf8e8754fc104003"
     }
   },
   "host_bundle_id": "io.reasonix.studio",
   "protocol_version": "2025-06-18",
-  "contract_version": "0.9.0",
+  "contract_version": "0.12.0",
   "tools_list_schema_version": "1",
   "capability_version": "1"
 }

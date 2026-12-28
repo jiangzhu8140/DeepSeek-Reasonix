@@ -705,6 +705,7 @@ func TestCUAInputStepsDefaultToForegroundDelivery(t *testing.T) {
 		t.Fatal(err)
 	}
 	seen := map[string]bool{}
+	rightClick, chord := false, false
 	for line := range strings.SplitSeq(string(body), "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
@@ -717,16 +718,35 @@ func TestCUAInputStepsDefaultToForegroundDelivery(t *testing.T) {
 			t.Fatal(err)
 		}
 		switch req.Name {
-		case "click", "right_click", "set_value", "type_text", "press_key", "hotkey", "scroll":
+		case "click":
+			if req.Arguments["delivery_mode"] != "foreground" {
+				t.Fatalf("%s delivery_mode = %v", req.Name, req.Arguments["delivery_mode"])
+			}
+			seen["click"] = true
+			if req.Arguments["button"] == "right" {
+				rightClick = true
+			}
+		case "set_value", "type_text", "press_key", "scroll":
 			if req.Arguments["delivery_mode"] != "foreground" {
 				t.Fatalf("%s delivery_mode = %v", req.Name, req.Arguments["delivery_mode"])
 			}
 			seen[req.Name] = true
+			if req.Name == "press_key" && req.Arguments["key"] == "s" {
+				if modifiers, ok := req.Arguments["modifiers"].([]any); ok && len(modifiers) == 1 && modifiers[0] == "ctrl" {
+					chord = true
+				}
+			}
 		}
 	}
-	for _, name := range []string{"click", "right_click", "set_value", "type_text", "press_key", "hotkey", "scroll"} {
+	for _, name := range []string{"click", "set_value", "type_text", "press_key", "scroll"} {
 		if !seen[name] {
 			t.Fatalf("%s was not requested", name)
 		}
+	}
+	if !rightClick {
+		t.Fatal("right_click was not mapped to click with the right button")
+	}
+	if !chord {
+		t.Fatal("ctrl+s was not mapped to press_key modifiers")
 	}
 }
