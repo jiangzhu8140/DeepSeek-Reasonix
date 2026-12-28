@@ -71,21 +71,8 @@ func (s *Session) step(ctx context.Context, app App, window Window, step Step) (
 		args["text"] = step.Text
 	case "key":
 		name = "press_key"
-		if parts := strings.Split(step.Key, "+"); len(parts) > 1 {
-			key := strings.TrimSpace(parts[len(parts)-1])
-			modifiers := make([]string, 0, len(parts)-1)
-			for _, modifier := range parts[:len(parts)-1] {
-				if modifier = strings.ToLower(strings.TrimSpace(modifier)); modifier != "" {
-					modifiers = append(modifiers, modifier)
-				}
-			}
-			if key == "" || len(modifiers) == 0 {
-				return StepResult{}, fail(CodeBadStep, "invalid key combination %q", step.Key)
-			}
-			args["key"] = key
-			args["modifiers"] = modifiers
-		} else {
-			args["key"] = step.Key
+		if err := keyArguments(args, step.Key); err != nil {
+			return StepResult{}, err
 		}
 		if step.Times > 1 {
 			return StepResult{}, fail(CodeUnsupported, "repeat key as separate steps")
@@ -111,6 +98,28 @@ func (s *Session) step(ctx context.Context, app App, window Window, step Step) (
 		return StepResult{}, err
 	}
 	return finishAction(action.nativeContract(name))
+}
+
+// keyArguments maps a single key or a plus-separated chord onto press_key.
+func keyArguments(args map[string]any, key string) error {
+	if !strings.Contains(key, "+") {
+		args["key"] = key
+		return nil
+	}
+	parts := strings.Split(key, "+")
+	chordKey := strings.TrimSpace(parts[len(parts)-1])
+	modifiers := make([]string, 0, len(parts)-1)
+	for _, modifier := range parts[:len(parts)-1] {
+		if modifier = strings.ToLower(strings.TrimSpace(modifier)); modifier != "" {
+			modifiers = append(modifiers, modifier)
+		}
+	}
+	if chordKey == "" || len(modifiers) == 0 {
+		return fail(CodeBadStep, "invalid key combination %q", key)
+	}
+	args["key"] = chordKey
+	args["modifiers"] = modifiers
+	return nil
 }
 
 func finishAction(action DriverAction) (StepResult, error) {
